@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Test
+        run: npm test
+
+      - name: Package
+        run: npm run package
+
+      - name: Upload package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kwinscript
+          path: dist/*.kwinscript
+          if-no-files-found: error
+
+  zizmor:
+    name: zizmor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          min-severity: low
+          inputs: .github/
+
+  gate:
+    name: "CI \u2713"
+    needs: [test, zizmor]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - name: Evaluate results
+        env:
+          TEST_RESULT: ${{ needs.test.result }}
+          ZIZMOR_RESULT: ${{ needs.zizmor.result }}
+        run: |
+          failed=false
+          for name in test zizmor; do
+            var="${name^^}_RESULT"
+            result="${!var}"
+            if [[ "$result" == "success" ]]; then
+              echo "$name: $result"
+            else
+              echo "::error::$name: $result"
+              failed=true
+            fi
+          done
+
+          icon() { case "$1" in success) echo "✅";; *) echo "❌";; esac }
+          {
+            echo "### CI Gate"
+            echo ""
+            echo "| Job | Result |"
+            echo "|-----|--------|"
+            echo "| Test | $(icon "$TEST_RESULT") $TEST_RESULT |"
+            echo "| zizmor | $(icon "$ZIZMOR_RESULT") $ZIZMOR_RESULT |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$failed" == "true" ]]; then
+            exit 1
+          fi

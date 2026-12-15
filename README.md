@@ -66,9 +66,11 @@ journalctl --user -f | grep -i kwin   # script errors and console output
 
 ### Releasing
 
-1. Bump `KPlugin.Version` in `package/metadata.json`.
-2. Push a `v<version>` tag. The release workflow checks that the tag matches, runs the tests,
-   attests the build provenance and attaches the `.kwinscript` to a GitHub release.
+1. Bump `KPlugin.Version` in `package/metadata.json` and merge it to `main`.
+2. Run the Release workflow on `main` (Actions > Release > Run workflow) and approve the `release`
+   deployment. It runs the tests, attests the build provenance, and has the vacs bot create the
+   `v<version>` tag and a GitHub release with the `.kwinscript` attached. Release tags cannot be
+   pushed by hand.
 3. Upload the same file to the KDE Store listing and update the version there, so "Get New..."
    offers the update.
 
