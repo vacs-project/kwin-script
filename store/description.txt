@@ -1,0 +1,15 @@
+Window behavior for vacs, the ground-to-ground voice coordination client for VATSIM air traffic controllers (https://vacs.network).
+
+On Wayland, applications cannot keep themselves above other windows, remove their title bar or choose their position. This script does it for vacs:
+
+- Always on top: while the "always on top" setting is enabled in vacs, the window stays above other windows. Turning the setting off restores a "Keep Above" you set yourself.
+- Mini mode: the mini window stays above other windows, has no title bar, shows on all virtual desktops, and goes back to where you last moved it. When you leave mini mode, the main window gets its title bar, position and previous settings back.
+
+Only vacs windows are affected (app id "vacs" or "vacs-rc"). The script is not needed on X11.
+
+Limitation: the remembered mini position lasts until vacs or KWin restarts, because KWin scripts cannot store settings.
+
+Works with Plasma 5.27 and Plasma 6. Licensed under MIT or Apache-2.0, at your option.
+
+Source, issues and manual installation: https://github.com/vacs-project/kwin-script
+vacs documentation: https://docs.vacs.network
