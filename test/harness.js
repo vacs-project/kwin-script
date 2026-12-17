@@ -17,8 +17,11 @@ function signal() {
 
 let nextId = 1;
 
+const TITLE_BAR = 28;
+
 // Applies geometry synchronously and emits frameGeometryChanged from the setter, as KWin 5.27
-// does.
+// does. The title bar follows noBorder only on redecorate(), which KWin 6 does once the app has
+// acknowledged the change, keeping the content in place.
 function makeWindow(api, {resourceClass = "vacs", caption = "vacs", normalWindow = true, geometry}) {
     const moveStarted = signal();
     const w = {
@@ -32,6 +35,24 @@ function makeWindow(api, {resourceClass = "vacs", caption = "vacs", normalWindow
         captionChanged: signal(),
         frameGeometryChanged: signal(),
         _geometry: {...geometry},
+        _titleBar: TITLE_BAR,
+        _content() {
+            const g = this._geometry;
+            return {x: g.x, y: g.y + this._titleBar, width: g.width, height: g.height - this._titleBar};
+        },
+        get [api === 6 ? "clientGeometry" : "bufferGeometry"]() {
+            return this._content();
+        },
+        redecorate() {
+            const c = this._content();
+            this._titleBar = this.noBorder ? 0 : TITLE_BAR;
+            this.frameGeometry = {
+                x: c.x,
+                y: c.y - this._titleBar,
+                width: c.width,
+                height: c.height + this._titleBar,
+            };
+        },
         get frameGeometry() {
             return {...this._geometry};
         },
@@ -45,6 +66,15 @@ function makeWindow(api, {resourceClass = "vacs", caption = "vacs", normalWindow
         },
         resize(width, height) {
             this.frameGeometry = {...this._geometry, width, height};
+        },
+        resizeCentered(width, height) {
+            const g = this._geometry;
+            this.frameGeometry = {
+                x: g.x + Math.round((g.width - width) / 2),
+                y: g.y + Math.round((g.height - height) / 2),
+                width,
+                height,
+            };
         },
         userMove(x, y) {
             moveStarted.emit();
