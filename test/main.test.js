@@ -44,6 +44,19 @@ for (const api of [5, 6]) {
         enterMini(w);
         assert.deepEqual(w.frameGeometry, {x: 900, y: 600, width: 328, height: 48});
     });
+
+    test(`KWin ${api}: the title bar coming back does not end the restore of the main position`, () => {
+        const w = load({api}).open({geometry: MAIN});
+        enterMini(w);
+        w.redecorate();
+        w.userMove(900, 600);
+        w.setCaption("vacs");
+        // KWin adds the title bar only after the app acknowledged it, then moves the window as the
+        // app grows back.
+        w.redecorate();
+        w.resizeCentered(MAIN.width, MAIN.height);
+        assert.deepEqual(w.frameGeometry, MAIN);
+    });
 }
 
 test("a main window the user keeps above stays above after mini mode", () => {

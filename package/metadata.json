@@ -3,7 +3,7 @@
     "Id": "vacs-window-behavior",
     "Name": "vacs window behavior",
     "Description": "Keeps vacs above other windows on Wayland when \"always on top\" is enabled, and gives the mini mode window no title bar, all desktops and a remembered position.",
-    "Version": "1.0.0",
+    "Version": "1.0.1",
     "License": "MIT OR Apache-2.0",
     "Website": "https://vacs.network",
     "Authors": [

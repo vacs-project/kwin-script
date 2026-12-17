@@ -40,11 +40,18 @@ function moveTo(w, pos) {
     }
 }
 
+// KWin 5.27 scripts expose the content area only as bufferGeometry.
+function contentSize(w) {
+    const c = w.clientGeometry || w.bufferGeometry;
+    return {width: c.width, height: c.height};
+}
+
 // The app resizes after the title changes, and KWin may defer or clamp a move made at the old
-// size, so the target is applied again on the next geometry change that carries a new size.
+// size, so the target is applied again on the next geometry change that carries a new content
+// size. Adding or removing the title bar changes only the frame, so it does not end this.
 function settle(w, s, pos) {
-    const g = w.frameGeometry;
-    s.pending = {x: pos.x, y: pos.y, width: g.width, height: g.height};
+    const c = contentSize(w);
+    s.pending = {x: pos.x, y: pos.y, width: c.width, height: c.height};
     moveTo(w, pos);
 }
 
@@ -54,8 +61,8 @@ function onGeometryChanged(w) {
     if (!p) {
         return;
     }
-    const g = w.frameGeometry;
-    const resized = g.width !== p.width || g.height !== p.height;
+    const c = contentSize(w);
+    const resized = c.width !== p.width || c.height !== p.height;
     moveTo(w, p);
     if (resized) {
         s.pending = null;
